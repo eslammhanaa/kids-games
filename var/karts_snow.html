@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>كارتينج الثلج</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#7ec8e3;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}canvas{display:block;width:100vw;height:100vh;touch-action:none}#h{position:fixed;top:8px;right:8px;font-size:30px;background:#ffffffcc;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;z-index:2;text-decoration:none;cursor:pointer}</style></head><body><canvas id="c"></canvas><div id="h">🏠</div><script>
+
+const C=document.getElementById('c'),X=C.getContext('2d');let W=0,H=0,D=1;
+const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+0.999)),PK=a=>a[RI(0,a.length-1)];
+const FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+var EMAP={},BGO=null;
+function em(ch,x,y,s,rot,al,flip){ch=EMAP[ch]||ch;X.save();X.translate(x,y);if(rot)X.rotate(rot);if(flip)X.scale(-1,1);if(al!=null)X.globalAlpha=al;X.font=s+'px '+FONT;X.textAlign='center';X.textBaseline='middle';X.fillText(ch,0,0);X.restore()}
+let score=0,parts=[];
+function burst(x,y,n){for(let i=0;i<(n||24);i++)parts.push({x:x,y:y,vx:R(-260,260),vy:R(-460,-80),life:R(.7,1.4),c:PK(['⭐','✨','🎉','💖','🌟']),s:R(18,34)})}
+function confetti(){for(let i=0;i<5;i++)burst(R(W*.1,W*.9),R(H*.2,H*.5),14);beep(880,.25)}
+function upParts(dt){for(const p of parts){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0)}
+function drawParts(){for(const p of parts)em(p.c,p.x,p.y,p.s,0,Math.min(1,p.life))}
+function hud(){em('⭐',34,34,34);X.fillStyle='#fff';X.strokeStyle='#0007';X.lineWidth=5;X.font='bold 34px sans-serif';X.textAlign='left';X.textBaseline='middle';X.strokeText(score,58,36);X.fillText(score,58,36)}
+function bgf(a,b){if(BGO){a=BGO[0];b=BGO[1]}const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);X.fillStyle=g;X.fillRect(0,0,W,H)}
+function circ(x,y,r,c){X.fillStyle=c;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
+function btn(ch,x,y,s,bg,sel){circ(x,y,s*.62,sel?'#ffe066':(bg||'#ffffffdd'));if(sel){X.strokeStyle='#ff9f1c';X.lineWidth=4;X.beginPath();X.arc(x,y,s*.62,0,7);X.stroke()}em(ch,x,y+s*.03,s*.8)}
+function rr(x,y,w,h,r,c){X.fillStyle=c;X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h);X.fill()}
+function near(px,py,x,y,r){return (px-x)*(px-x)+(py-y)*(py-y)<r*r}
+let AC=null;
+function beep(f,d){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f||600;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.stop(AC.currentTime+(d||.12))}catch(e){}}
+const P={x:0,y:0,d:false};
+function pt(e){const r=C.getBoundingClientRect();P.x=e.clientX-r.left;P.y=e.clientY-r.top}
+
+Object.assign(EMAP,{"🎁": "❄️"});
+var G={init(){this.me={x:W/2,y:H*.7,a:-1.57,vx:0,vy:0,c:'#ff4d4d',b:0};this.bots=[];const cs=['#4da3ff','#4cd964','#ffcc1f','#a66bff'];for(let i=0;i<4;i++)this.bots.push({x:R(60,W-60),y:R(120,H*.5),a:R(0,6),vx:0,vy:0,c:cs[i],b:0,t:R(0,3),tx:W/2,ty:H/2});this.g=[];this.gt=1;this.tx=this.me.x;this.ty=this.me.y},
+down(x,y){this.tx=x;this.ty=y},move(x,y){if(P.d){this.tx=x;this.ty=y}},
+car(c,dt,tx,ty,sp){const dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy);if(d>12){c.vx+=dx/d*sp*dt*3;c.vy+=dy/d*sp*dt*3;c.a=Math.atan2(c.vy,c.vx)}c.vx*=1-dt*2.2;c.vy*=1-dt*2.2;c.x+=c.vx*dt;c.y+=c.vy*dt;c.b=Math.max(0,c.b-dt);if(c.x<30||c.x>W-30){c.vx*=-.8;c.x=Math.max(30,Math.min(W-30,c.x))}if(c.y<110||c.y>H-30){c.vy*=-.8;c.y=Math.max(110,Math.min(H-30,c.y))}},
+update(dt){this.car(this.me,dt,this.tx,this.ty,this.me.b>0?150:100);
+ for(const b of this.bots){b.t-=dt;if(b.t<=0){b.t=R(1,3);const g=PK(this.g)||{x:R(60,W-60),y:R(120,H-60)};b.tx=g.x;b.ty=g.y}this.car(b,dt,b.tx,b.ty,75)}
+ const all=[this.me,...this.bots];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<56&&d>0){const nx=dx/d,ny=dy/d,ov=56-d;a.x-=nx*ov/2;a.y-=ny*ov/2;b.x+=nx*ov/2;b.y+=ny*ov/2;const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const j2=-1.6*rv/2;a.vx-=j2*nx;a.vy-=j2*ny;b.vx+=j2*nx;b.vy+=j2*ny;if(a===this.me||b===this.me){beep(220,.1);burst((a.x+b.x)/2,(a.y+b.y)/2,3)}}}}
+ this.gt-=dt;if(this.gt<=0&&this.g.length<3){this.gt=2;this.g.push({x:R(60,W-60),y:R(130,H-60)})}
+ for(const g of this.g){if(near(g.x,g.y,this.me.x,this.me.y,40)){g.dead=1;this.me.b=2.5;score++;burst(g.x,g.y,8);beep(900,.2);if(score%5==0)confetti()}for(const b of this.bots)if(near(g.x,g.y,b.x,b.y,40))g.dead=1}this.g=this.g.filter(g=>!g.dead)},
+kart(c){X.save();X.translate(c.x,c.y);X.rotate(c.a+Math.PI/2);rr(-20,-28,40,56,12,c.c);rr(-14,-14,28,18,6,'#ffffffaa');rr(-26,-22,8,16,3,'#222');rr(18,-22,8,16,3,'#222');rr(-26,10,8,16,3,'#222');rr(18,10,8,16,3,'#222');X.restore()},
+draw(){X.fillStyle='#ffffff';X.fillRect(0,0,W,H);X.fillStyle='#dfe9f2';X.fillRect(10,100,W-20,H-110);for(let i=0;i<8;i++){X.fillStyle=i%2?'#ff5d5d':'#fff';X.fillRect(10+i*(W-20)/8,92,(W-20)/8,10)}
+ for(const g of this.g)em('🎁',g.x,g.y,48);for(const b of this.bots)this.kart(b);this.kart(this.me);if(this.me.b>0)em('🔥',this.me.x-Math.cos(this.me.a)*40,this.me.y-Math.sin(this.me.a)*40,34)}};
+
+
+function rs(){D=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;C.width=W*D;C.height=H*D;X.setTransform(D,0,0,D,0,0);if(G.resize)G.resize()}
+addEventListener('resize',rs);
+C.addEventListener('pointerdown',e=>{pt(e);P.d=true;try{C.setPointerCapture(e.pointerId)}catch(_){};if(G.down)G.down(P.x,P.y)});
+C.addEventListener('pointermove',e=>{pt(e);if(G.move)G.move(P.x,P.y)});
+C.addEventListener('pointerup',e=>{pt(e);P.d=false;if(G.up)G.up(P.x,P.y)});
+C.addEventListener('pointercancel',e=>{P.d=false;if(G.up)G.up(P.x,P.y)});
+document.getElementById('h').onclick=()=>{if(history.length>1)history.back();else location.href='./'};
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G.update)G.update(dt);upParts(dt);X.clearRect(0,0,W,H);if(G.draw)G.draw();drawParts();if(!G.nohud)hud();requestAnimationFrame(loop)}
+rs();G.init();requestAnimationFrame(loop);
+
+</script></body></html>
