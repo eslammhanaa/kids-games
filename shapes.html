@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>ركّب الأشكال</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#ffe8f3;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}canvas{display:block;width:100vw;height:100vh;touch-action:none}#h{position:fixed;top:8px;right:8px;font-size:30px;background:#ffffffcc;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;z-index:2;text-decoration:none;cursor:pointer}</style></head><body><canvas id="c"></canvas><div id="h">🏠</div><script>
+
+const C=document.getElementById('c'),X=C.getContext('2d');let W=0,H=0,D=1;
+const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+0.999)),PK=a=>a[RI(0,a.length-1)];
+const FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+var EMAP={},BGO=null;
+function em(ch,x,y,s,rot,al,flip){ch=EMAP[ch]||ch;X.save();X.translate(x,y);if(rot)X.rotate(rot);if(flip)X.scale(-1,1);if(al!=null)X.globalAlpha=al;X.font=s+'px '+FONT;X.textAlign='center';X.textBaseline='middle';X.fillText(ch,0,0);X.restore()}
+let score=0,parts=[];
+function burst(x,y,n){for(let i=0;i<(n||24);i++)parts.push({x:x,y:y,vx:R(-260,260),vy:R(-460,-80),life:R(.7,1.4),c:PK(['⭐','✨','🎉','💖','🌟']),s:R(18,34)})}
+function confetti(){for(let i=0;i<5;i++)burst(R(W*.1,W*.9),R(H*.2,H*.5),14);beep(880,.25)}
+function upParts(dt){for(const p of parts){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0)}
+function drawParts(){for(const p of parts)em(p.c,p.x,p.y,p.s,0,Math.min(1,p.life))}
+function hud(){em('⭐',34,34,34);X.fillStyle='#fff';X.strokeStyle='#0007';X.lineWidth=5;X.font='bold 34px sans-serif';X.textAlign='left';X.textBaseline='middle';X.strokeText(score,58,36);X.fillText(score,58,36)}
+function bgf(a,b){if(BGO){a=BGO[0];b=BGO[1]}const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);X.fillStyle=g;X.fillRect(0,0,W,H)}
+function circ(x,y,r,c){X.fillStyle=c;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
+function btn(ch,x,y,s,bg,sel){circ(x,y,s*.62,sel?'#ffe066':(bg||'#ffffffdd'));if(sel){X.strokeStyle='#ff9f1c';X.lineWidth=4;X.beginPath();X.arc(x,y,s*.62,0,7);X.stroke()}em(ch,x,y+s*.03,s*.8)}
+function rr(x,y,w,h,r,c){X.fillStyle=c;X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h);X.fill()}
+function near(px,py,x,y,r){return (px-x)*(px-x)+(py-y)*(py-y)<r*r}
+let AC=null;
+function beep(f,d){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f||600;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.stop(AC.currentTime+(d||.12))}catch(e){}}
+const P={x:0,y:0,d:false};
+function pt(e){const r=C.getBoundingClientRect();P.x=e.clientX-r.left;P.y=e.clientY-r.top}
+
+
+var G={init(){this.types=['circle','square','triangle','star','heart'];this.cols=['#ff5d5d','#4da3ff','#4cd964','#ffcc1f','#ff7ac6'];this.nw()},
+nw(){const idx=[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,3);this.ps=idx.map((k,i)=>({k:k,hx:0,hy:0,x:0,y:0,d:0,pop:0}));this.ord=[0,1,2].sort(()=>Math.random()-.5);this.lay();this.wait=0},
+resize(){this.lay()},
+lay(){this.r=Math.min(W/7,70);if(!this.ps)return;this.ps.forEach((p,i)=>{p.hx=W/2+(i-1)*W*.29;p.hy=H*.28;const j=this.ord[i];p.sx=W/2+(j-1)*W*.29;p.sy=H*.72;if(!p.d&&p!==this.drag){p.x=p.sx;p.y=p.sy}else if(p.d){p.x=p.hx;p.y=p.hy}})},
+shp(t,x,y,r,f,s){X.save();X.translate(x,y);X.fillStyle=f;X.beginPath();
+ if(t=='circle')X.arc(0,0,r,0,7);
+ else if(t=='square')X.rect(-r*.9,-r*.9,r*1.8,r*1.8);
+ else if(t=='triangle'){X.moveTo(0,-r);X.lineTo(r*1.05,r*.8);X.lineTo(-r*1.05,r*.8);X.closePath()}
+ else if(t=='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.5:r*1.1;X.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}X.closePath()}
+ else{X.moveTo(0,r*.9);X.bezierCurveTo(-r*1.4,-r*.1,-r*.7,-r*1.1,0,-r*.4);X.bezierCurveTo(r*.7,-r*1.1,r*1.4,-r*.1,0,r*.9)}
+ X.fill();if(s){X.strokeStyle=s;X.lineWidth=4;X.stroke()}X.restore()},
+down(x,y){for(const p of this.ps)if(!p.d&&near(x,y,p.x,p.y,this.r*1.2)){this.drag=p;this.ox=x-p.x;this.oy=y-p.y;return}},
+move(x,y){if(this.drag){this.drag.x=x-this.ox;this.drag.y=y-this.oy}},
+up(){const p=this.drag;if(!p)return;this.drag=null;if(near(p.x,p.y,p.hx,p.hy,this.r*1.1)){p.d=1;p.x=p.hx;p.y=p.hy;p.pop=.5;score++;burst(p.hx,p.hy,10);beep(800,.2);if(this.ps.every(q=>q.d)){confetti();this.wait=1.8}}else{p.ret=1;beep(250,.1)}},
+update(dt){for(const p of this.ps){p.pop=Math.max(0,p.pop-dt);if(!p.d&&p!==this.drag){p.x+=(p.sx-p.x)*Math.min(1,dt*10);p.y+=(p.sy-p.y)*Math.min(1,dt*10)}}if(this.wait>0){this.wait-=dt;if(this.wait<=0)this.nw()}},
+draw(){bgf('#ffe8f3','#d9f0ff');for(const p of this.ps)this.shp(this.types[p.k],p.hx,p.hy,this.r,p.d?this.cols[p.k]:'#c9c3d6');
+ for(const p of this.ps)if(!p.d)this.shp(this.types[p.k],p.x,p.y,this.r*(p===this.drag?1.15:1),this.cols[p.k],'#ffffffcc');
+ for(const p of this.ps)if(p.d){const z=1+Math.sin(p.pop*20)*.2*p.pop*2;em('✨',p.hx,p.hy-this.r*1.3,40*z)}}};
+
+
+function rs(){D=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;C.width=W*D;C.height=H*D;X.setTransform(D,0,0,D,0,0);if(G.resize)G.resize()}
+addEventListener('resize',rs);
+C.addEventListener('pointerdown',e=>{pt(e);P.d=true;try{C.setPointerCapture(e.pointerId)}catch(_){};if(G.down)G.down(P.x,P.y)});
+C.addEventListener('pointermove',e=>{pt(e);if(G.move)G.move(P.x,P.y)});
+C.addEventListener('pointerup',e=>{pt(e);P.d=false;if(G.up)G.up(P.x,P.y)});
+C.addEventListener('pointercancel',e=>{P.d=false;if(G.up)G.up(P.x,P.y)});
+document.getElementById('h').onclick=()=>{if(history.length>1)history.back();else location.href='./'};
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G.update)G.update(dt);upParts(dt);X.clearRect(0,0,W,H);if(G.draw)G.draw();drawParts();if(!G.nohud)hud();requestAnimationFrame(loop)}
+rs();G.init();requestAnimationFrame(loop);
+
+</script></body></html>
